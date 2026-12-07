@@ -46,6 +46,15 @@ try {
   writeFileSync(out, JSON.stringify({ n: cues.length, dur, cues }, null, 1));
   const ticks = cues.filter((c) => c.s.startsWith("digit")).length;
   console.log(`${out}: ${cues.length} cues over ${dur.toFixed(1)} s; ${((cues.length - ticks) / dur).toFixed(2)}/s without counter ticks (${ticks} digit ticks)`);
+  // Cues lost to a clash with a hand cue (within 70 ms, or before 0.15 s): name both so the hand cue can be moved.
+  const name = (c) => `${c.hand ? "hand" : "automatic"} cue "${c.s}" at ${c.t.toFixed(3)} s`;
+  const gaveWay = new Set();
+  for (const d of await page.evaluate(() => window.__sfxDropped || [])) {
+    if (!d.kept) console.warn(`WARNING: dropped ${name(d.lost)}: nothing plays before 0.15 s.`);
+    else if (d.lost.hand) console.warn(`WARNING: dropped ${name(d.lost)}: within 70 ms of ${name(d.kept)}. Keep hand cues at least 0.1 s apart.`);
+    else gaveWay.add(`${d.lost.s} ${d.lost.t.toFixed(3)} for ${d.kept.s} ${d.kept.t.toFixed(3)}`);
+  }
+  if (gaveWay.size) console.warn(`note: ${gaveWay.size} automatic cue(s) gave way to a hand cue within 70 ms (move the hand cue 0.1 s away if both should sound): ${[...gaveWay].join(", ")}`);
 } finally {
   await browser.close(); server.close();
 }

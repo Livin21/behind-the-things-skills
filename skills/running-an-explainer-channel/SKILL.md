@@ -36,8 +36,8 @@ Also decide:
 - **Report:** sound master path, duration, master loudness and effects per second, hook (draft → final), partly verified claims, and the "listen at" moments.
 - **Folder at the end of stage 3:** `script.md`, `sources.md`, `narration.txt`, `video/{index.html, captions.spec.json, package.json, hyperframes.json, meta.json, assets/(narration.mp3, narration_norm.wav, transcript.json, transcript.raw.json, music.mp3, fonts/, grain.png), sfx-cues.json, renders/(epNNN-slug.mp4, epNNN-slug-sound.mp4, frame0.png, cover.jpg, review-sheet.jpg)}`.
 - **Review every render yourself.** Read the narration against the sources (spot-check numbers against physics), look at the review sheet and frame 0, and send the owner the hook and the "listen at" moments (mm:ss) to hear. "Check passed" is not a review.
-- **Scheduling before the listen is allowed**, as long as the listen happens before the release time. If it finds a problem, fix it (one regeneration, see Spend), re-render, and replace the scheduled upload; if there isn't time, unschedule the episode everywhere, including the site's release time.
-- **Spend:** narration plus at most one regeneration per episode, and only for a clear mispronunciation, an overlong take or a factual fix.
+- **Scheduling before the listen is allowed**, as long as the listen happens before the release time. If it finds a problem, fix it (a regeneration, if the cap allows: see Spend), re-render, and replace the scheduled upload; if there isn't time, unschedule the episode everywhere, including the site's release time.
+- **Spend:** the brief, or an agent's prompt, sets how many narration requests an episode may make; the prompt's number wins. The reasons to regenerate are in voicing-and-captioning-shorts, step 1.
 
 ## Measure
 - Keep `METRICS.md` at the path in `CHANNEL.md`'s Metrics row (template: `METRICS.example.md` in this folder). Log each episode at 48 h and at 7 days after release. If a reading is late, log the numbers you see and write the real age ("72 h") in Note.

@@ -3,7 +3,8 @@
 // Returns [{t, s, g}] sorted by time: t = seconds, s = kit sound name, g = relative gain (1 = normal).
 // Captions (.cg) never make sound; nor does anything inside [data-sfx="off"] or a tween with data: "nosfx".
 // Hand-placed cues in window.__sfx ([{t, s, g}], pushed by the composition's sfx() helper) are merged in
-// and win over any automatic cue within 70 ms.
+// and win over any automatic cue within 70 ms; of two hand cues within 70 ms only the earlier plays.
+// Drops involving a hand cue are left in window.__sfxDropped for the runner to print.
 () => {
   const tl = (window.__timelines || {})["main"];
   if (!tl) return { error: "no main timeline" };
@@ -73,15 +74,21 @@
 
   for (const c of window.__sfx || []) cues.push({ t: +(+c.t).toFixed(3), s: c.s, g: c.g == null ? 1 : c.g, hand: true });
   // one end-card chord per episode (the first), nothing in the first 0.15 s,
-  // and no two cues within 70 ms (the earlier wins, unless the later one was placed by hand)
+  // and no two cues within 70 ms (a hand cue beats an automatic one; otherwise the earlier wins).
+  // Every drop that involves a hand cue is listed in window.__sfxDropped, which the runner prints as a warning.
   cues.sort((a, b) => a.t - b.t);
   const firstLock = cues.findIndex((c) => c.s === "lockup" && !c.hand);
-  const out = [];
+  const out = [], dropped = (window.__sfxDropped = []);
+  const brief = (c) => (c ? { t: c.t, s: c.s, hand: !!c.hand } : null);
   cues.forEach((c, i) => {
-    if (c.t < 0.15 || (c.s === "lockup" && !c.hand && i !== firstLock)) return;
+    if (c.t < 0.15 || (c.s === "lockup" && !c.hand && i !== firstLock)) {
+      if (c.hand) dropped.push({ lost: brief(c), kept: null });
+      return;
+    }
     const last = out[out.length - 1];
     if (!last || c.t - last.t >= 0.07) out.push(c);
-    else if (c.hand && !last.hand) out[out.length - 1] = c;
+    else if (c.hand && !last.hand) { dropped.push({ lost: brief(last), kept: brief(c) }); out[out.length - 1] = c; }
+    else if (c.hand || last.hand) dropped.push({ lost: brief(c), kept: brief(last) });
   });
   // Burst cap: at most 6 automatic cues in any 1 s window. Counter ticks, hand cues and the
   // structural sounds (wipe, reveal, lockup) are exempt and always kept.

@@ -22,6 +22,7 @@ You build ONE chapter of a <N>-chapter, code-animated explainer. Other agents bu
 
 ## Rules that the pilot learned the hard way
 - **Never tween x/y/scale on a `<g>` that has a `transform` attribute.** GSAP replaces the translate and the drawing jumps to the top-left. Wrap: `<g id="chNN-xw"><g transform="translate(..) scale(..)">drawing</g></g>` and tween `#chNN-xw` (see `put()` in ch01).
+- **Scale and rotation origins:** give an origin once per element, in one `fromTo`, in both its from and to vars, with `smoothOrigin: false`: `tl.fromTo(w, {scaleX: 0.3, transformOrigin: "50% 50%", smoothOrigin: false}, {scaleX: 1, duration: 0.5, transformOrigin: "50% 50%", smoothOrigin: false}, t)`. An origin only in the destination, or also in a `gsap.set`, shifts the element for good (L04, L09).
 - The stroke-draw helper `K.draw` makes dashed `.flowline` paths solid. Fade dashed lines in instead (opacity), or use `K.flow` for travelling dashes.
 - All ids start with `chNN-`. Deterministic only: no Math.random, no Date. Build the timeline synchronously.
 - Scene switches inside a chapter: hide the outgoing layer and show the incoming one with `tl.set(..., {visibility})` at the cut. Set the **initial** hidden state with an immediate `gsap.set(sel, {visibility: "hidden"})` as well as `tl.set(sel, {visibility: "hidden"}, 0)`; a set at 0 alone does not apply on the chapter's first frame, which breaks match cuts. Use `K.wipe(sel, T)` for a paper-wipe cut inside the chapter.
@@ -40,6 +41,7 @@ You build ONE chapter of a <N>-chapter, code-animated explainer. Other agents bu
 - **Every chapter except the last ends:** a paper wipe covers the last 0.25 s. Add `<div class="wipe" id="chNN-wipeout"></div>`, then `gsap.set("#chNN-wipeout", {yPercent: 102}); tl.to("#chNN-wipeout", {yPercent: 0, duration: 0.25, ease: "power3.in"}, DUR - 0.25);`. Everything must still be on screen until the wipe covers it. No exit animations before the wipe.
 
 ## Check your work (required, iterate until clean)
+Between renders, `cd video && python3 -I still.py chNN renders/chNN-stills <t1> <t2> …` gives stills of your chapter in seconds, without the render queue (L06–L09); the render is still the real check.
 1. Render your chapter alone: `cd video && npx --yes hyperframes@0.9.28 render -c previews/chNN.html --quality draft --workers 2 -o renders/chNN-draft.mp4`. Don't run `check` on the whole project; the lead does that at integration.
 2. Make a contact sheet with one frame per beat, plus 0.1 s, the middle of each scene and DUR − 0.4: `ffmpeg -ss <t> -i renders/chNN-draft.mp4 -frames:v 1 -vf scale=480:-1 renders/chNN-sheet/<i>.png` for each time, then `ffmpeg -pattern_type glob -i 'renders/chNN-sheet/*.png' -filter_complex tile=5x3:padding=6:color=white renders/chNN-sheet.png`. **Open it with the Read tool and look.** Then extract 2–3 full-size frames of the busiest moments and look at those too.
 3. Fix overlaps, cut-off drawings, text outside the safe area, things that appear without motion, more than one orange element, wrong strings, and beats that land before or after their words. Re-render and re-check. At least two rounds.

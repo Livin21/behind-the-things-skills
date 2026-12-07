@@ -9,7 +9,7 @@ description: Use when a rendered HyperFrames short needs sound effects, a final 
 Every on-screen change gets a short sound, and every sound is made in code, like the pictures. The cues come from the composition's own GSAP timeline, so nobody places sounds by hand, and the voice, bed and effects are mixed and mastered to −14 LUFS. The owner approved this "bold" mix on 16 Nov 2026 after an A/B/C listen. It was modelled on measured reference Reels (about 1.5 effects per second, mostly bright clicks under 80 ms, mastered to −14 LUFS).
 
 ## When
-After the render (animating-shorts-in-hyperframes) and before the upload copy (publishing-shorts). It works only for shorts, which have one `main` timeline; long-form sub-compositions aren't supported yet.
+After the render (animating-shorts-in-hyperframes) and before the upload copy (publishing-shorts). These scripts read one `main` timeline, so they work on shorts; for a long-form, see making-long-form-explainers, "Sound pass".
 
 ## Run it
 From the episode's `video/` folder:
@@ -30,7 +30,9 @@ bash <skills>/sound-designing-shorts/scripts/sound_pass.sh . renders/epNNN-slug.
 - **Density:** 1.0–2.0 cues per second **without counter ticks**, which the printout reports separately. Episodes 002–007 measured 1.07–1.86.
 - **Loudness:** −13.8 to −14.5 LUFS integrated, measured on the output, and true peak at −1 dBTP or lower: `ffmpeg -i <out> -af ebur128=peak=true -f null -`. This measurement is the authority; the printout's figure can differ by 0.1. ebur128 logs every frame, so grep its "Summary" block.
 - **Bursts above 6 per second** are fine for counters (10 ticks a second) and staggers (at most 10 a second, 6 per tween).
-- **Too sparse (under 1.0):** the extractor can't hear SVG attribute tweens (a circle's `r`, stroke width), colour changes, position moves without a fade, or `repeat` pulses. Add hand `sfx()` cues on those visible changes, typically `tick`, `tick-lo` or a stepping blip. A repeating pulse goes under `data-sfx="off"` with its beats placed by hand.
+- **Too sparse (under 1.0):** the extractor can't hear SVG attribute tweens (a circle's `r`, stroke width), colour changes, position moves without a fade, `repeat` pulses, SVG pulses built from stacked tweens (058), `scaleX` entrances such as dimension lines drawing in (054), or a lifted part whose id has none of the `lift` words below, such as 062's `glass` or a `screen`. Add hand `sfx()` cues on those visible changes, typically `tick`, `tick-lo`, a stepping blip, or `lift` for a lifted part. A repeating pulse goes under `data-sfx="off"` with its beats placed by hand.
+- **Wrong sound:** the first matching rule wins, so a stamp that also has class `tag` gets the tag's `tick`; give it a hand `stamp` cue (065).
+- **Read the warnings:** the extractor prints a `WARNING` for every hand cue it drops, and a `note` listing automatic cues that gave way to a hand cue. Fix every warning (see Hand-placed cues).
 - **Too dense, or a burst under narration that isn't a counter or a stagger:** find the stretch in `sfx-cues.json`. Silence its element with `data-sfx="off"` (or a plain-object tween with `data: "nosfx"`) and run the pass again. Don't lower `--sfx-db`.
 - **Listen:** a human hears the whole `-sound.mp4` on headphones; effects should sit under the voice and never cover a word. An agent can't listen, so it reports "sound listen pending" with the three busiest moments (mm:ss) for the owner's next review.
 
@@ -67,7 +69,9 @@ sfx(31.2, "switch", 0.9);        // a readout swap (STEADY → DROPPED)
 ```
 - **Where the reveal goes:** on the first word of the **answer** (not the question), where the picture lands its payoff. Take the time from `assets/transcript.json`.
 - **Its length:** `reveal` lasts 1.0 s (a 0.5 s low thump plus a two-note chime), so it rings under the next words; use gain 0.8.
-- **Precedence:** a hand cue replaces any automatic cue within 70 ms. The kit:
+- **A real sound on the twist** sits 0.1–0.3 s from the `reveal`, before or after it.
+- **Spacing:** keep hand cues at least 0.1 s apart. Of two hand cues within 70 ms only the earlier plays, which lost the `reveal` on 048, 053, 056, 057 and 060.
+- **Precedence:** a hand cue replaces any automatic cue within 70 ms (061 lost a callout's `dot` this way); move the hand cue 0.1 s away if both should sound. The kit:
 - `tick`, `tick-hi`, `tick-lo`
 - `digit`, `digit-hi`, `digit-lo`
 - `dot`, `switch`, `lift`, `wipe`, `marker`, `stamp`, `reveal`, `lockup`

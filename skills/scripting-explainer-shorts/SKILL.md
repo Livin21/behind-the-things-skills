@@ -29,7 +29,7 @@ An explainer is only as good as its weakest claim. **Every factual sentence and 
    - **An inference** (true by reasoning, but no source says it in one line): mark it as an inference in `sources.md`.
 3. **Write the narration** (shape below).
 4. **Fit the budget.** The cap is `54 × (the voice's words per second)`, taken from the project's `CHANNEL.md`; it's about 140 words for a 2.6 words-per-second voice. The spoken sign-off is included. Count with `wc -w`; a hyphenated word counts as one.
-5. **Scene table and packaging** (see the template in `templates.md`).
+5. **Scene table and packaging** (see the template in `templates.md`). For the title's wording, YouTube's search suggestions show what viewers type; use them when Semrush has no API units (056).
 6. **Write `sources.md`** with the template: one row per claim, including every number shown on screen in tags or readouts, then "Simplified on purpose" and "Partly verified".
 
 ## Narration shape
@@ -54,8 +54,13 @@ On-screen tags, YouTube descriptions, captions and site pages may only state cla
 | Silently dropping an unopenable source | Hedge or cut the line; record it as partly verified |
 | Citing a vendor blog or a Wikipedia mirror | Go up the table: the spec, the regulator, the maker |
 
-## Reading awkward sources (16 Nov)
-- **PDFs:** WebFetch returns binary. Download the file and extract the text with PyMuPDF. Scans with no text layer need another copy; for US patents, Google Patents has the text.
+## Reading awkward sources (16 Nov, 7 Dec)
+- **PDFs:** WebFetch returns binary. Download the file and extract the text with PyMuPDF. A scan with no text layer needs another copy, or OCR with `tesseract`.
+- **Patents:** Google Patents rate-limits or refuses automated fetches after about a dozen requests, so save each patent page the first time you open it (050). Then, in order: the full PDF on `patentimages.storage.googleapis.com` (058); the EPO's PDFs on `data.epo.org` (050); the USPTO's scanned PDFs read with `tesseract` (054, 057, 059, 060, 063).
+- **Court opinions:** Harvard's Caselaw Access Project works where Justia and Leagle block (057).
 - **USDA FSIS pages** keep answers in collapsed panels, so a markdown fetch returns only the questions. Read the HTML.
 - **eCFR** blocks page fetches; its versioner API works with `curl --compressed`, and govinfo.gov has the annual edition.
-- **A blocked live page:** read an Internet Archive copy, cite it as such with its capture date, and prefer a second live source that agrees.
+- **Makers' sites:** Analog Devices times out and NXP returns 404 to `curl` (062); try another fetcher or an archived copy.
+- **A blocked live page:** read an Internet Archive copy, cite it as such with its capture date, and prefer a second live source that agrees. An `id_` link (the raw capture) can return a gzip-compressed PDF; gunzip it first (062).
+- **Terms and consent prompts:** find another source rather than accept a site's terms of use, a sign-up wall or a consent prompt; declining non-essential cookies is fine (051 accepted a standards preview site's terms).
+- **Agents in parallel:** the Lightpanda MCP session is shared, so one agent can read another's page (053). Use `lightpanda fetch --dump markdown <url>` in Bash instead.

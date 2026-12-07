@@ -33,7 +33,14 @@ Start from `template/`. It has the project files, background, capped push-in, pa
    - **Accent:** one accent element at a time. It may hand over to a new subject mid-scene; the caption marker is exempt.
    - **Callouts:** put each one inside the wrapper of any object that moves.
 5. **Audio and captions.** Uncomment the `<audio>` tags (voice `data-duration` = narration length) and set the music lane times. Then inject the captions (see voicing-and-captioning-shorts).
-6. **Check.** Run `npm run check`; it must say "Check passed" with 0 errors. If it says "Nothing changed", add `--no-cache`. Expected and acceptable: `line_unread` (captions and short tags), `composition_file_too_large`, `timeline_track_too_dense`, `nested_structure_needs_subcomposition`, and `connector_orphan` (info, on flow lines). Investigate anything else.
+6. **Check.** Run `npm run check`; it must say "Check passed" with 0 errors (for "Check failed" with 0 errors, see trap 22). If it says "Nothing changed", add `--no-cache`. Expected and acceptable:
+   - `line_unread` (captions and short tags), `composition_file_too_large`, `timeline_track_too_dense`, `nested_structure_needs_subcomposition`, and `connector_orphan` (info, on flow lines);
+   - `rotation_pivot_drift` on pivots placed by script or a lever turning about its end (049, 059);
+   - `overlapping_gsap_tweens` on tweens tagged `data: "nosfx"` (055, 059);
+   - `gsap_repeated_fromto_without_baseline` when one helper tweens different elements (058; on one element it's real, see trap 18);
+   - contrast flags on SVG text hidden under a panel until it lifts (063).
+
+   Investigate anything else.
 7. **Look twice.** Snapshot with `npx hyperframes@<pin> snapshot --at <times> --no-end` and read **every** contact sheet it writes.
    - **First look:** a moment in each scene once everything has entered, plus each caption change you're unsure of.
    - **Second look:** different times: each scene's first frame, mid-wipe, the final fade.
@@ -54,7 +61,7 @@ Start from `template/`. It has the project files, background, capped push-in, pa
 Keep the pace with fast motion, not by pulling text early. Hold every tag fully visible and settled for at least 0.8 s, and a sentence for 0.3 s per word (1.2 s minimum). Sequential text (a list of tags) reveals no faster than about 0.8 s apart; quicker reveals are fine for dots, ticks and marks, which carry no reading. (From brag's reading-time rules; `check`'s `line_unread` warnings cover speech-synced captions, not tags.)
 
 ## Traps
-See `traps.md`: 16 symptoms that have happened, with their cause and fix. Scan it before the first look.
+See `traps.md`: 25 symptoms that have happened, with their cause and fix. Scan it before the first look.
 
 ## Common mistakes
 - Treating "Check passed" as done. A passing check can't see colliding or empty frames.

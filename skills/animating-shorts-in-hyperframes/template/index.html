@@ -43,6 +43,11 @@
       .lead { display: block; background: var(--ink); flex: none; }
       .callout.h .lead { height: 4px; } .callout.v .lead { width: 4px; }
       .tag { display: block; font-family: var(--mono); font-weight: 500; font-size: 32px; letter-spacing: 0.04em; text-transform: uppercase; background: var(--paper-hi); border: 4px solid var(--ink); border-radius: 10px; padding: 8px 16px; white-space: nowrap; line-height: 1.2; }
+      /* Stacked tags for swap(): a fixed-size wrapper (set its width to the longest tag) holding tags on top of each other. */
+      .tagw { position: relative; height: 60px; flex: none; }
+      .tagw > .tag { position: absolute; left: 0; top: 0; }
+      .tagw.c > .tag { left: 0; right: 0; text-align: center; }
+      .tagw.abs { position: absolute; } /* otherwise .tagw's position: relative beats .abs and drops a placed wrapper into the page flow (060) */
 
       /* EXAMPLE SCENE: replace with your scenes. Keep objects inside y 220-1240 at their final pushed-in size. */
       #s1-thing { left: 290px; top: 520px; width: 500px; height: 500px; }
@@ -64,7 +69,7 @@
       #captions { z-index: 60; }
       .cg { position: absolute; left: 110px; right: 110px; top: 1250px; height: 200px; display: flex; align-items: center; justify-content: center; opacity: 0; visibility: hidden; }
       .cg-in { display: block; max-width: 860px; text-align: center; font-weight: 900; font-size: 88px; letter-spacing: -0.02em; text-transform: uppercase; line-height: 1.04; text-wrap: balance; }
-      .cg-in .em { background: var(--accent); padding: 0 0.12em; border-radius: 10px; }
+      .cg-in .em { background: var(--accent); padding: 0 0.12em; border-radius: 10px; white-space: nowrap; } /* a hyphenated highlight never splits across lines (049, 060) */
 
       #chrome { z-index: 70; }
       #brandtag { position: absolute; left: 72px; top: 138px; display: flex; align-items: center; gap: 14px; font-family: var(--mono); font-weight: 500; font-size: 30px; letter-spacing: 0.08em; color: var(--ink-2); }
@@ -131,13 +136,14 @@
         var origin = v ? (up ? "50% 100%" : "50% 0%") : rev ? "100% 50%" : "0% 50%";
         tl.from(el.querySelector(".dot"), { scale: 0, duration: 0.2, ease: "back.out(2.5)" }, t);
         tl.from(el.querySelector(".lead"), v ? { scaleY: 0, transformOrigin: origin, duration: 0.3, ease: "power2.inOut" } : { scaleX: 0, transformOrigin: origin, duration: 0.3, ease: "power2.inOut" }, t + 0.1);
-        tl.from(el.querySelector(".tag"), Object.assign({ opacity: 0, duration: 0.3, ease: "power2.out" }, v ? { y: up ? -12 : 12 } : { x: rev ? -12 : 12 }), t + 0.36);
+        tl.from(el.querySelector(".tag, .tagw"), Object.assign({ opacity: 0, duration: 0.3, ease: "power2.out" }, v ? { y: up ? -12 : 12 } : { x: rev ? -12 : 12 }), t + 0.36);
       }
       // Dashed flow line: dashes travel along an SVG path at ~240 px/s for dur seconds.
       function flow(sel, start, dur) {
         tl.fromTo(sel, { strokeDashoffset: 0 }, { strokeDashoffset: -240 * dur, duration: dur, ease: "none" }, start);
       }
-      // Readout change (e.g. CURRENT: STEADY -> DROPPED): two stacked tags in one wrapper, both data-layout-allow-overlap.
+      // Readout change (e.g. CURRENT: STEADY -> DROPPED): two stacked tags in one .tagw wrapper, both data-layout-allow-overlap.
+      // In a callout, the .tagw takes the tag's place and callout() fades the whole wrapper in.
       function swap(fromSel, toSel, t) {
         tl.fromTo(toSel, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out", immediateRender: true }, t);
         tl.to(fromSel, { opacity: 0, duration: 0.15, ease: "power1.in" }, t);

@@ -32,8 +32,9 @@
       tl.fromTo(sel, { strokeDashoffset: 0 }, { strokeDashoffset: -240 * dur, duration: dur, ease: "none" }, start);
     };
     K.draw = function (sel, start, dur) {
-      // Stroke draw-on for a path with a known length set in data-len (px).
-      var el = document.querySelector(sel); var len = +(el && el.getAttribute("data-len")) || 1000;
+      // Stroke draw-on for a path with a known length set in data-len (px). Dash, gap and offset are length + 4,
+      // so no round cap shows before the draw starts (shorts trap 19).
+      var el = document.querySelector(sel); var len = (+(el && el.getAttribute("data-len")) || 1000) + 4;
       tl.fromTo(sel, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: dur, ease: "power2.inOut" }, start);
     };
     K.swap = function (fromSel, toSel, t) {

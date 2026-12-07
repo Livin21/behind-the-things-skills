@@ -11,7 +11,8 @@ Usage (from the episode's video/ folder):
 - Keeps the previous file as transcript.wholefile.json (once), then overwrites transcript.json.
 - Pieces are transcribed in a temporary folder with `npx hyperframes@<pin> transcribe`.
 - Prints each piece and fails if the result is out of order or overlaps.
-- Token text comes from the piece transcriptions, so write captions.spec.json AFTER running this.
+- Token text comes from the piece transcriptions, so write captions.spec.json AFTER running this. A number with a unit
+  written as one token ("2mm") is split in two ("2", "millimeters"), as the whole-file transcript has it.
 """
 import argparse, json, os, re, shutil, subprocess, sys, tempfile
 
@@ -28,6 +29,22 @@ def silences(audio, noise, min_d):
     s = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", err)]
     e = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", err)]
     return list(zip(s, e))
+
+
+UNIT = {"mm": "millimeters", "cm": "centimeters", "km": "kilometers", "kg": "kilograms", "mg": "milligrams", "ml": "milliliters"}
+
+
+def split_units(got):
+    """A piece transcribed alone can write "two millimetres" as one token, "2mm", where the whole-file transcript has
+    "2" and "millimeters" (051). Split such tokens the same way, the number taking the first third of the time."""
+    out = []
+    for w in got:
+        m = re.fullmatch(r"(\s*\d[\d.,]*)(mm|cm|km|kg|mg|ml)([.,!?;:]*)", w["text"])
+        if not m:
+            out.append(w); continue
+        st, en = float(w["start"]), float(w["end"]); mid = st + (en - st) / 3
+        out += [{**w, "text": m.group(1), "start": st, "end": mid}, {**w, "text": UNIT[m.group(2)] + m.group(3), "start": mid, "end": en}]
+    return out
 
 
 def duration(audio):
@@ -60,12 +77,17 @@ def main():
             got = [w for w in got if w.get("text", "").strip()]
             if not got:
                 continue
-            for j, w in enumerate(got):
+            prev = None
+            for j, w in enumerate(split_units(got)):
                 st, en = cut0 + float(w["start"]), cut0 + float(w["end"])
                 if j == 0:
                     st = max(st, speech0) if st > speech0 + 0.25 else speech0   # pin the first word to speech onset
+                st = min(st, cut1 - 0.09)                 # Whisper can put a start after the cut (057): clamp starts as well as ends
+                if prev is not None:
+                    st = max(st, prev)
                 en = min(max(en, st + 0.05), cut1 - 0.04)
                 words.append({**w, "start": round(st, 3), "end": round(en, 3)})
+                prev = st
             print(f"piece {k:2d} {speech0:6.2f}-{cut1 - 0.04:6.2f}  {len(got):3d} words  {' '.join(x['text'] for x in got)[:70]}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

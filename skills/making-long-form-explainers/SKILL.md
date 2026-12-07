@@ -18,7 +18,7 @@ A long video is **one question, answered in 6–8 chapters, in 6–8 minutes**. 
 | 4 | Timeline | `chapters.json` → `build_timeline.py` (root + `previews/`), `build_bed.py` (music), `build_srt.py` (captions) |
 | 5 | Pilot chapter | The lead builds chapter 1 and the shared drawings, reviews a contact sheet, and locks `lib/` |
 | 6 | Fan out | One subagent per remaining chapter, briefed with `CHAPTER-BRIEF.template.md`; each renders its preview and reviews contact sheets |
-| 7 | Integrate | `check` passes with 0 errors; full render; a boundary sheet (±0.3 s at every chapter edge); audio checks; high-quality master |
+| 7 | Integrate | `check` passes with 0 errors; full render; a boundary sheet (±0.3 s at every chapter edge); high-quality master; sound pass (below); audio checks |
 | 8 | Release | Upload (files over 10 MB need the owner), SRT, description timestamps from `chapters.json`, thumbnail, website page |
 
 ## Numbers that worked (L01, 6:55)
@@ -45,11 +45,12 @@ Run in `video/`; raw takes are `assets/vo/chNN.mp3`.
 ## Voice and pauses
 - Pace varies by chapter (2.5–2.9 words per second); flag the fastest chapter for the human listen.
 - **Keep a reveal pause short, with the music under it.** On L01 a 2.2 s pause with the bed dropped out read as an awkward dead gap to the owner; 0.8 s with the music continuing worked. Give drama with the picture (a held frame, a slow push), not with silence.
-- **A deliberate pause** (a reveal): `python3 -I splice_pause.py assets/vo/chNN_norm.wav assets/vo/chNN.transcript.json <mid-pause s> <seconds to add>`. It splices silence into the wav and shifts the later words. Then update that chapter's `vo_duration` and `duration`, and if you really want the music out too, add a `drops` entry to `bed.json` (voice times, previous word's end to next word's start), but test it with a human first.
+- **A deliberate pause** (a reveal): `python3 -I splice_pause.py assets/vo/chNN_norm.wav assets/vo/chNN.transcript.json <mid-pause s> <seconds to add>`. It splices silence into the wav and shifts the later words. Several splices in one chapter add up (since L09); give each one's time in the file as it is after the previous splice. Then update that chapter's `vo_duration` and `duration`, and if you really want the music out too, add a `drops` entry to `bed.json` (voice times, previous word's end to next word's start), but test it with a human first.
 
 ## Music bed
 - Three tracks in the same palette (prompt them as opening, mechanism, closing), each levelled to the bed target, crossfaded 3 s on chapter boundaries.
 - A 150 s track can't cover 7 minutes in three sections; reuse the opening track's unused tail under the recap. Use `end_trim` to align on the track's **audible** ending; generated tracks end with 1–2 s of silence.
+- **The channel's 60 s library beds** (no generated music, L09): give `bed.json` a `"tracks"` table (bar length, a whole-bar loop region, the audible end). `build_bed.py` then loops each section, keeps repeated sections of a track on its beat, and lands the last one on the track's own ending. The format is in its docstring.
 
 ## Captions
 No burned-in captions at 16:9. `build_srt.py` fills cues greedily and can leave one-word cues ("waves.", "11."); L02 balanced them with an episode-local `video/build_srt_balanced.py`, worth folding into the template. `python3 -I build_srt.py chapters.json ../<id>.en.srt` aligns each `narration/chNN.txt` with its word timings (the script's wording wins). `caption_display` in `chapters.json` maps spoken phrases to display forms: numbers to digits (list "three hundred thousand" before "three hundred"), and any TTS respelling back to the real spelling. Lines are 42 characters at most, two per cue, and avoid ending on a small word.
@@ -63,10 +64,16 @@ No burned-in captions at 16:9. `build_srt.py` fills cues greedily and can leave 
 
 ## Integration review (stage 7)
 1. `npx hyperframes@<pin> check`: 0 errors. Warnings to read: `gsap_*` ones are real; `line_unread` means hold the tag longer; `dead_stretch` is often false (confirm with frames).
-2. Full render: `npx hyperframes@<pin> render --quality standard -o renders/<id>.mp4` for review; the upload master uses `--quality high`.
+2. Full render: `npx hyperframes@<pin> render --quality standard -o renders/<id>.mp4` for review; the upload master uses `--quality high`, then gets the sound pass (below).
 3. A boundary sheet: frames at ±0.3 s around every chapter start, plus frame 0 and the last frame (ffmpeg `tile`). Match cuts must line up and indicators must read right.
 4. Audio: integrated loudness −13 to −14.5 LUFS (`ebur128`); `silencedetect=noise=-38dB:d=0.9` over the whole file should find only the deliberate pauses. Silence at the end means the last music section ends on its silent tail (set `end_trim`, measured with `silencedetect` on the track). The root's 1.2 s music fade-out always leaves about 1.6 s of near-silence at the very end (L01 and L02 both); that one is expected.
 5. The lead watches the whole render once at normal speed, and a human hears the hook, every chapter boundary and every flagged word before release.
+
+## Sound pass (from L09)
+The shorts' sound pass reads one timeline and one voice, so a long-form has its own two scripts in the template. Run them in `video/` on the master render:
+1. Copy `<skills>/sound-designing-shorts/scripts/kit` to `video/kit` and add the episode's real sounds, converted as for a Short. Put each payoff's `reveal` in `hand_cues.json` (`[{"ch": "ch03", "t": 43.0, "s": "reveal", "g": 0.8}]`, chapter-local times), with hand cues at least 0.1 s apart.
+2. `python3 -I extract_cues_long.py --skills <skills>` runs the shorts' rule set on each chapter and writes `sfx-cues.json`. Read its warnings: each names a dropped cue and the cue that beat it. Sounds driven by the episode's own drawing helpers (L09's tape pulls, retracts and lock) go in an episode-local `--hook` file (see the docstring).
+3. `python3 -I sound_pass_long.py --video renders/<id>-master.mp4 --out renders/<id>-master-sound.mp4` mixes every chapter's voice, the bed and the cues (−13 dB) and masters to −14 LUFS. The `-sound` file is the upload master. L09: 0.59 cues a second, −14.3 LUFS.
 
 ## Traps (all hit on L01)
 | Trap | Fix |
@@ -76,7 +83,7 @@ No burned-in captions at 16:9. `build_srt.py` fills cues greedily and can leave 
 | Hidden layers set with `tl.set(..., 0)` show on a chapter's first frame | Also `gsap.set(...)` immediately (this is where a match cut breaks) |
 | A `fromTo` that reveals a hidden element but leaves opacity out of the destination is invisible in multi-worker renders (`check` error) | Put `opacity: 1` in the destination too |
 | `K.draw` (stroke-dashoffset) turns dashed lines solid | Fade dashed lines in, or use `K.flow` |
-| An SVG element lands about 100 px off after a rotation or scale | `svgOrigin` given in both a `gsap.set` and a later tween on the same element (L04 chapters 1 and 7). Use one `fromTo` that carries `svgOrigin` once |
+| An SVG element lands 100 px or more off after a rotation or scale: its origin was given in a `gsap.set` and again in a later tween (L04), or only in a `fromTo`'s destination, which GSAP's smoothOrigin keeps as an offset (L09) | Give the origin (`transformOrigin` or `svgOrigin`) in one `fromTo`, in both its from and to vars, with `smoothOrigin: false` |
 | The mono font lacks `≈`, `−` or `→` | It falls back to a system glyph; check the frames, or use ASCII |
 | `check` "gsap_timeline_set_initial_hide" even with `gsap.set` plus `tl.set` at 0 | A false warning when the pattern is followed; confirm on the first frame |
 | `check` "dead_stretch" warnings on long sub-compositions | Usually false; confirm against frames from the full render |
